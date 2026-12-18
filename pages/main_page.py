@@ -59,11 +59,11 @@ class MainPage(BasePage):
         self.click(L.ORDER_BUTTON)
 
         # пока заказ создаётся, в окне показывается заглушка 9999
-        def real_number(driver):
-            text = driver.find_element(*L.ORDER_NUMBER).text
+        def real_number():
+            text = self.get_text(L.ORDER_NUMBER)
             return int(text) if text.isdigit() and text != '9999' else False
 
-        number = self.wait(real_number)
+        number = self.wait_for(real_number)
         self.close_modal()
         return number
     

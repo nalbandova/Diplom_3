@@ -27,10 +27,10 @@ class FeedPage(BasePage):
         return self._read_counter(L.TODAY_COUNTER)
 
     def _wait_increase(self, locator, previous):
-        def increased(driver):
-            value = int(driver.find_element(*locator).text.replace(' ', ''))
+        def increased():
+            value = self._read_counter(locator)
             return value if value > previous else False
-        return self.wait(increased, timeout=60)
+        return self.wait_for(increased, timeout=60)
 
     @allure.step('Дождаться увеличения счётчика «за всё время»')
     def wait_total_counter_above(self, previous):
@@ -42,8 +42,7 @@ class FeedPage(BasePage):
 
     @allure.step('Дождаться номера заказа {number} в разделе «В работе»')
     def is_order_in_progress(self, number):
-        def in_list(driver):
-            items = driver.find_elements(*L.IN_PROGRESS_NUMBERS)
-            return any(i.text.isdigit() and int(i.text) == number for i in items)
-        return self.wait(in_list, timeout=60)
-    
+        def in_list():
+            texts = self.get_texts(L.IN_PROGRESS_NUMBERS)
+            return any(text.isdigit() and int(text) == number for text in texts)
+        return self.wait_for(in_list, timeout=60)

@@ -4,7 +4,8 @@ from selenium.common.exceptions import (ElementClickInterceptedException,
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
-# Конструктор использует HTML5 drag-and-drop, а ActionChains с ним не работает
+# В Firefox ActionChains.drag_and_drop не срабатывает на HTML5 drag-and-drop,
+# поэтому события перетаскивания отправляются скриптом
 DRAG_AND_DROP_SCRIPT = """
 const source = arguments[0], target = arguments[1];
 const data = new DataTransfer();
@@ -37,18 +38,28 @@ class BasePage:
     def find(self, locator):
         return self.wait(EC.visibility_of_element_located(locator))
 
+    def find_elements(self, locator):
+        return self.driver.find_elements(*locator)
+
+    def wait_for(self, check, timeout=TIMEOUT):
+        """Повторяет check() до тех пор, пока он не вернёт значение, отличное от False."""
+        return self.wait(lambda _: check(), timeout)
+
     def click(self, locator):
         # повторяем клик, пока элемент перекрыт оверлеем загрузки
-        def try_click(driver):
-            driver.find_element(*locator).click()
+        def try_click():
+            self.driver.find_element(*locator).click()
             return True
-        self.wait(try_click)
+        self.wait_for(try_click)
 
     def fill(self, locator, value):
         self.find(locator).send_keys(value)
 
     def get_text(self, locator):
         return self.find(locator).text
+
+    def get_texts(self, locator):
+        return [element.text for element in self.find_elements(locator)]
 
     def is_visible(self, locator):
         return self.find(locator).is_displayed()
@@ -57,8 +68,9 @@ class BasePage:
         return bool(self.wait(EC.invisibility_of_element_located(locator)))
 
     def drag_and_drop(self, source_locator, target_locator):
-        self.driver.execute_script(
-            DRAG_AND_DROP_SCRIPT, self.find(source_locator), self.find(target_locator))
+        source = self.find(source_locator)
+        target = self.find(target_locator)
+        self.driver.execute_script(DRAG_AND_DROP_SCRIPT, source, target)
 
     @allure.step('Получить текущий URL')
     def get_current_url(self):
